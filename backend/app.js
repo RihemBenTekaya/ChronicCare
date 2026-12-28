@@ -17,14 +17,20 @@ const app = express();
 app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 
 // CORS: Dynamic origin configuration for production
-const allowedOrigins = (process.env.CORS_ORIGINS || process.env.CLIENT_URL || 'http://localhost:5173')
+const allowedOrigins = new Set((process.env.CORS_ORIGINS || process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim());
+  .map((o) => o.trim())
+  .filter(Boolean));
+
+if (process.env.NODE_ENV !== 'production') {
+  allowedOrigins.add('http://localhost:5173');
+  allowedOrigins.add('http://127.0.0.1:5173');
+}
 
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      if (!origin || allowedOrigins.has(origin)) return cb(null, true);
       cb(new Error('CORS policy: Origin not allowed'));
     }
   })
