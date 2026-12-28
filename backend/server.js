@@ -4,7 +4,7 @@ const connectDB = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
 
-(async () => {
+(async function startServer() {
   try {
     if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is missing in environment variables');
     await connectDB();

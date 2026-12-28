@@ -3,6 +3,7 @@ import * as programService from '../services/programService';
 import useFetch from '../hooks/useFetch';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/helpers';
+import * as aiService from '../services/aiService';
 import Loader from '../components/Loader';
 import ErrorMessage from '../components/ErrorMessage';
 import ProgramCard from '../components/ProgramCard';
@@ -13,6 +14,27 @@ export default function Programs() {
   const { data: programs, loading, error, reload } = useFetch(() => programService.list(), []);
   const [form, setForm] = useState({ name: '', description: '' });
   const [formError, setFormError] = useState('');
+  const [aiError, setAiError] = useState('');
+  const [tone, setTone] = useState('patient-friendly');
+  const [generating, setGenerating] = useState(false);
+
+  const handleGenerateDescription = async () => {
+    if (form.name.trim().length < 3) {
+      setAiError('Enter a program name of at least 3 characters first.');
+      return;
+    }
+
+    setAiError('');
+    setGenerating(true);
+    try {
+      const { data } = await aiService.generateDraft({ titre: form.name.trim(), ton: tone });
+      setForm((current) => ({ ...current, description: data.brouillon }));
+    } catch (err) {
+      setAiError(getErrorMessage(err));
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   // each action calls the API then refreshes the list; errors bubble up to the card that shows them
   const withReload = (fn) => async (...args) => {
@@ -53,12 +75,27 @@ export default function Programs() {
               <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required maxLength={100} />
             </label>
             <label>
-              Description
-              <input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={500} />
+              Draft tone
+              <select value={tone} onChange={(e) => setTone(e.target.value)}>
+                <option value="patient-friendly">Patient-friendly</option>
+                <option value="academic">Academic</option>
+                <option value="concise">Concise</option>
+              </select>
             </label>
           </div>
+          <label>
+            Description
+            <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} maxLength={1200} />
+          </label>
+          <p className="muted small">Gemini drafts general program information only. Do not include patient-identifying details; a care professional should review generated text.</p>
+          <ErrorMessage message={aiError} />
           <ErrorMessage message={formError} />
-          <button className="btn btn-primary">Create program</button>
+          <div className="actions">
+            <button type="button" className="btn btn-ghost" onClick={handleGenerateDescription} disabled={generating}>
+              {generating ? 'Generating…' : 'Generate description with Gemini'}
+            </button>
+            <button className="btn btn-primary" disabled={generating}>Create program</button>
+          </div>
         </form>
       )}
 

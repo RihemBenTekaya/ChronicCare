@@ -131,6 +131,9 @@ tr.row-abnormal td:first-child { border-left: 3px solid var(--danger); }
 .note-form { display: flex; flex-direction: column; gap: .5rem; align-items: flex-start; }
 .program { display: flex; flex-direction: column; gap: .25rem; }
 .program .actions { margin-top: auto; padding-top: .5rem; }
+.ai-summary { margin-top: .75rem; padding: .65rem .8rem; border-radius: 8px; background: var(--primary-soft); }
+.ai-summary ul { margin: 0; padding-left: 1.25rem; }
+.ai-summary p { margin-bottom: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
 .chip { background: var(--primary-soft); color: var(--primary-dark); border-radius: 999px; padding: .1rem .6rem; font-size: .8rem; }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/helpers';
+import * as aiService from '../services/aiService';
 import ErrorMessage from './ErrorMessage';
 
 // onJoin/onLeave/onDelete(id) and onSave(id, {name, description}) are async functions given by the page
@@ -11,6 +12,9 @@ export default function ProgramCard({ program, onJoin, onLeave, onSave, onDelete
   const [name, setName] = useState(program.name);
   const [description, setDescription] = useState(program.description || '');
   const [error, setError] = useState('');
+  const [aiError, setAiError] = useState('');
+  const [summary, setSummary] = useState(null);
+  const [summarizing, setSummarizing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const run = async (action) => {
@@ -30,7 +34,21 @@ export default function ProgramCard({ program, onJoin, onLeave, onSave, onDelete
     run(async () => {
       await onSave(program._id, { name, description });
       setEditing(false);
+      setSummary(null);
     });
+  };
+
+  const summarizeDescription = async () => {
+    setAiError('');
+    setSummarizing(true);
+    try {
+      const { data } = await aiService.summarizeText({ titre: program.name, contenu: program.description });
+      setSummary(data);
+    } catch (err) {
+      setAiError(getErrorMessage(err));
+    } finally {
+      setSummarizing(false);
+    }
   };
 
   return (
@@ -38,7 +56,7 @@ export default function ProgramCard({ program, onJoin, onLeave, onSave, onDelete
       {editing ? (
         <form className="form" onSubmit={save}>
           <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
-          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={500} />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={1200} />
           <div className="actions">
             <button className="btn btn-primary btn-sm" disabled={busy}>Save</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(false)}>Cancel</button>
@@ -51,6 +69,19 @@ export default function ProgramCard({ program, onJoin, onLeave, onSave, onDelete
             {program.isMember && <span className="badge badge-normal">{isDoctor ? 'You follow it' : 'Enrolled'}</span>}
           </div>
           <p className="muted">{program.description || 'No description.'}</p>
+          {program.description?.trim().length >= 30 && (
+            <div>
+              <button className="btn btn-ghost btn-sm" onClick={summarizeDescription} disabled={summarizing}>
+                {summarizing ? 'Summarizing…' : 'Summarize with Gemini'}
+              </button>
+              {summary && (
+                <div className="ai-summary">
+                  <ul>{summary.points.map((point, index) => <li key={`${index}-${point}`}>{point}</li>)}</ul>
+                  <p className="muted small">Estimated reading time: {summary.tempsLecture} min</p>
+                </div>
+              )}
+            </div>
+          )}
           <p className="small">
             <strong>Doctors:</strong> {program.doctors.map((d) => `Dr. ${d.name}`).join(', ') || '—'}
           </p>
@@ -64,6 +95,7 @@ export default function ProgramCard({ program, onJoin, onLeave, onSave, onDelete
       )}
 
       <ErrorMessage message={error} />
+      <ErrorMessage message={aiError} />
 
       {!editing && (
         <div className="actions">

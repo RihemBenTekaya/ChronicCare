@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 const careProgramSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Program name is required'], unique: true, trim: true, maxlength: 100 },
-    description: { type: String, trim: true, maxlength: 500, default: '' },
+    description: { type: String, trim: true, maxlength: 1200, default: '' },
     doctors: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     patients: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   },
